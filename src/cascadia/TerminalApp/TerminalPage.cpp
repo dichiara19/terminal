@@ -1781,6 +1781,35 @@ namespace winrt::TerminalApp::implementation
             return;
         }
 
+        if (cmd.ActionAndArgs().Action() == ShortcutAction::PasteText)
+        {
+            if (const auto xamlRoot = this->XamlRoot())
+            {
+                auto focusedElement = Windows::UI::Xaml::Input::FocusManager::GetFocusedElement(xamlRoot).try_as<DependencyObject>();
+                if (focusedElement && focusedElement.try_as<TextBox>())
+                {
+                    const auto commandPalette = CommandPaletteElement();
+                    const auto suggestions = SuggestionsElement();
+                    bool isPaletteElement = false;
+                    while (focusedElement)
+                    {
+                        if ((commandPalette && focusedElement == commandPalette) ||
+                            (suggestions && focusedElement == suggestions))
+                        {
+                            isPaletteElement = true;
+                            break;
+                        }
+                        focusedElement = VisualTreeHelper::GetParent(focusedElement);
+                    }
+
+                    if (!isPaletteElement)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
         if (!_actionDispatch->DoAction(cmd.ActionAndArgs()))
         {
             return;
